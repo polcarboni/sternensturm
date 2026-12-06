@@ -640,6 +640,7 @@ void handleKey(App& app, Key k, Clock::time_point now) {
     k = normalizeKey(app.input, k);
     if (k.event == KeyEvent::FocusLost) {
         app.input.clear();
+        if (isFlying(app)) app.game.paused = true;  // left the window: pause (P resumes)
         return;
     }
     bool down = k.event != KeyEvent::Release;

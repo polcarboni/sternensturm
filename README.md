@@ -88,6 +88,8 @@ Subsystem for Linux), which runs Linux programs on Windows:
 | `W`/`S` or arrows, `Enter` | choose in menus |
 
 The field wraps around: fly off one side and you come back on the other.
+The game pauses when the window loses focus (in the browser: clicking
+outside the game or switching tabs); press `P` to resume.
 
 ## How it goes
 
