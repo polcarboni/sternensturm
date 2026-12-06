@@ -113,40 +113,84 @@ harder.
 
 ## Web version
 
-`make web` builds the version for the website, `web/game`. It's the same
-game, except that **nothing quits it**: there's no EXIT in the menus, and `Q`
-and `Ctrl+C` are ignored, since in a web page there's nothing to quit to.
+The website version is the same game, except that **nothing quits it**:
+there's no EXIT in the menus, and `Q` and `Ctrl+C` are ignored, since in a
+web page there's nothing to quit to. It comes in two builds:
 
-For now it's built with the normal compiler, so you can try it in a
-terminal: run `./web/game`, and close the terminal tab or window to stop it.
+- `make web`: built with the normal compiler, to try it in a terminal
+  (`./web/game`; close the terminal tab or window to stop it). Its scores
+  file is `scores.txt` in the folder it runs in, or `make web
+  SCORES=path/to/file` (run `make clean-web` first after changing it).
+- `make wasm`: the WebAssembly build for the browser, below.
 
-Where the high scores are kept is set when building:
+### WebAssembly build
 
 ```sh
-make web                              # scores.txt in the folder the game runs in
-make clean-web && make web SCORES=path/to/scores.txt
+make wasm          # with Emscripten (em++) installed
+make wasm-docker   # without: builds in the emscripten/emsdk:7.0.1 Docker image
 ```
 
-(After changing `SCORES`, run `make clean-web` first so it's rebuilt.)
+It makes three files, and **every GitHub Release carries them** (attached by
+`.github/workflows/release.yml` when a `v*` tag is pushed; the names never
+change):
 
-Still to do before it runs in a browser:
+| File | What it is |
+|---|---|
+| `web/sternensturm.js` | the loader, an ES module |
+| `web/sternensturm.wasm` | the game |
+| `web/version.txt` | its version, e.g. `v1.1.0` (also shown small in the main menu) |
 
-- **Compile it to WebAssembly** with Emscripten: `make web WEB_CXX=em++`, plus
-  the Emscripten settings, still to be decided.
-- **A terminal in the page** (for example xterm.js) connected to the game.
-  The game now talks to a real terminal (raw mode and reading keys in
-  `src/terminal.cpp`), and its main loop in `src/run.cpp` never returns;
-  both need a browser version.
-- **Fetch the high scores** from the website, once you know where they'll be
-  kept. `loadScores` / `saveScores` in `src/scores.cpp` are the only code that
-  reads and writes them.
+It's built from the same sources as the terminal game, except
+`src/terminal.cpp`, which is replaced by `src/web/terminal.cpp`: the page
+does what the terminal did.
+
+**The page's side (keep this stable).** The module's default export is
+`createModule(options)`, and the page passes:
+
+```js
+import createModule from './sternensturm.js';
+
+createModule({
+  stdout(byte) { ... },        // the game's output, one byte per call: ANSI frames
+  stderr(byte) { ... },
+  sternFrame() { ... },        // the frame written so far is complete: show it
+  sternTakeInput(cap) { ... }, // return waiting key bytes as a string (at most cap)
+});
+```
+
+- **Output.** The game draws whole frames with ANSI escape codes, each
+  starting at the top left (`ESC [ H`). The page collects the bytes from
+  `stdout` and shows the frame when `sternFrame()` is called.
+- **Input.** The page turns keydown / keyup into the bytes Ghostty sends
+  (kitty keyboard protocol), so held keys work:
+  `ESC [ <code> ; 1 : <event> u` with event 1 / 2 / 3 = press / repeat /
+  release, arrows `ESC [ 1 ; 1 : <event> A` / `B`, and `ESC [ O` when the
+  page loses focus. They're handed over by `sternTakeInput(cap)`.
+- **Timing.** The game's loop never returns; built with Asyncify, it hands
+  control back to the browser between frames, so the page stays responsive.
+- **Size.** The field is 100 × 31 characters; the page scales it to fit.
+
+**High scores** are kept in the browser's IndexedDB (database
+`/sternensturm`, file `scores.txt`; `src/web/scores.pre.js`): per browser and
+device, they survive reloads, and nothing is sent to a server. Without
+IndexedDB (some private windows) they last until the page is closed.
+
+**Serving it.**
+- Content Security Policy: the loader uses no `eval` / `new Function`, so
+  `script-src 'self' 'wasm-unsafe-eval'` is enough.
+- The `.wasm` file must be served as `application/wasm`. nginx's standard
+  `mime.types` includes it; if yours doesn't:
+  ```nginx
+  types { application/wasm wasm; }
+  ```
 
 ## Development
 
 | Command | What it does |
 |---|---|
 | `make` | the game, `./game` |
-| `make web` | the web version, `./web/game` |
+| `make web` | the web version for a terminal, `./web/game` |
+| `make wasm` / `make wasm-docker` | the WebAssembly build, `web/sternensturm.*` |
 | `make bosstest` | pick any boss and fight it (no scores), `./dev/bosstest` |
 | `make skyshow` | the game plays itself through all 12 stages, `./dev/skyshow` |
 | `make tools` | both of the above |
@@ -159,5 +203,6 @@ src/          the game (config.h holds every tuning value)
 dev/tools/    the sources of bosstest and skyshow
 dev/previews/ the design previews
 build/        compiled files
-web/          the web version
+src/web/      the browser parts of the WebAssembly build
+web/          the web builds
 ```

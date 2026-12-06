@@ -1,0 +1,74 @@
+# Builds the game and its WebAssembly version.
+#
+#   - pull requests and pushes to main: check that `make` and `make wasm`
+#     still build (nothing is published)
+#   - a pushed tag v*: build the WebAssembly version and attach it to the
+#     GitHub Release of that tag (created if it doesn't exist yet)
+#
+# The release assets are the contract with the website: these three names
+# stay the same in every release.
+#   sternensturm.js     the ES module loader (default export createModule)
+#   sternensturm.wasm   the game
+#   version.txt         its version (the tag name)
+name: build and release
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+    tags: ['v*']
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    container: emscripten/emsdk:7.0.1   # pinned: the Emscripten the web build was made with
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install make (not in the emsdk image)
+        run: apt-get update -qq && apt-get install -y -qq make g++ >/dev/null
+      # The version: the tag name for a tag, else the branch and commit.
+      - name: Version
+        run: |
+          if [ "$GITHUB_REF_TYPE" = tag ]; then v="$GITHUB_REF_NAME"; else v="dev-${GITHUB_SHA::7}"; fi
+          echo "VERSION=$v" >> "$GITHUB_ENV"
+      - name: Build the game (make)
+        run: make game VERSION="$VERSION"
+      - name: Build the WebAssembly version (make wasm)
+        run: make wasm VERSION="$VERSION"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: web
+          path: |
+            web/sternensturm.js
+            web/sternensturm.wasm
+            web/version.txt
+          if-no-files-found: error
+
+  # Only for tags: put the three files on the tag's release. Runs on a plain
+  # runner, which has the gh tool (the emsdk image doesn't).
+  release:
+    if: github.ref_type == 'tag'
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: web
+          path: web
+      - name: Create the release if needed, attach the files
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          if ! gh release view "$TAG" >/dev/null 2>&1; then
+            gh release create "$TAG" --title "Sternensturm ${TAG#v}" \
+              --notes "Adds the WebAssembly build, playable in the browser. Assets: sternensturm.js, sternensturm.wasm, version.txt."
+          fi
+          gh release upload "$TAG" web/sternensturm.js web/sternensturm.wasm web/version.txt --clobber

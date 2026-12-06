@@ -2,6 +2,9 @@
 build/
 /game
 /web/game
+/web/sternensturm.js
+/web/sternensturm.wasm
+/web/version.txt
 /dev/bosstest
 /dev/skyshow
 # Preview programs (keep their sources)

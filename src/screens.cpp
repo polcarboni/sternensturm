@@ -12,6 +12,7 @@
 #include "clouds.h"
 #include "config.h"
 #include "render.h"
+#include "version.h"
 #include "terminal.h"
 
 // Arrow menus: the main menu and the game over menu work the same way.
@@ -458,6 +459,9 @@ static void drawMenu(const App& app) {
                 grid.put((WIDTH - SHIP_W) / 2 + sx, HEIGHT - SHIP_H - 2 + sy,
                          shipCells()[sy][sx].c_str(), colorCode(SHIP_COLORS[sy][sx]));
     grid.endSprite();
+    // The version, small in the bottom-right corner.
+    std::string version = gameVersion();
+    grid.text(WIDTH - 1 - static_cast<int>(version.size()), HEIGHT - 1, version, 'k');
     drawClouds(grid, app.menuSky, app.menuDrift);
     present(grid, "");
 }
