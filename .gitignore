@@ -1,0 +1,12 @@
+# Build output
+build/
+/game
+/web/game
+/dev/bosstest
+/dev/skyshow
+# Preview programs (keep their sources)
+/dev/previews/*/*
+!/dev/previews/*/*.cpp
+
+# Local save data
+scores.txt
