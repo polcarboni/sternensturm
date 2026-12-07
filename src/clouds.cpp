@@ -56,8 +56,8 @@ double cloudTarget(const Game& g) {
 double cloudSpeed(double level) { return CLOUD_DRIFT * (1 + CLOUD_DRIFT_GROWTH * std::max(0.0, level)); }
 
 // The escape code for a cloud shade. The terminal game uses the exact color
-// (true color). The web build uses only the colors pages that embed it
-// understand (CONTRIBUTING.md, Output): the nearest of a few dim palette
+// (true color). The web build keeps to xterm-256color (CONTRIBUTING.md,
+// Output), which has no true color: the nearest of a few dim palette
 // colors, from the game's color letters (colors.h).
 static std::string shadeCode(int r, int g, int b) {
 #ifdef WEB_BUILD

@@ -162,7 +162,9 @@ createModule({
 
 - **Output.** The game draws whole frames with ANSI escape codes, each
   starting at the top left (`ESC [ H`). The page collects the bytes from
-  `stdout` and shows the frame when `sternFrame()` is called.
+  `stdout` and shows the frame when `sternFrame()` is called. Colours are
+  standard xterm-256color (any of the 256 palette colours, no true colour;
+  see CONTRIBUTING.md), so the page must support all 256.
 - **Input.** The page turns keydown / keyup into the bytes Ghostty sends
   (kitty keyboard protocol), so held keys work:
   `ESC [ <code> ; 1 : <event> u` with event 1 / 2 / 3 = press / repeat /

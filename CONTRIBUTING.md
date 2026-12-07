@@ -28,12 +28,14 @@ described here.
   with lines separated by CR LF.
 - Bytes go to `Module.stdout`, and `Module.sternFrame()` is called after each
   frame.
-- Only these SGR codes are used: `0`, `1`, `30`–`37`, `90`–`97`, `40`–`47`,
-  `100`–`107` and `38;5;n`.
-- Only these colours are used:
-  - foreground `30 90 91 92 93 95 96 97`
-  - 256-colour `39 43 88 135 137 148 208 250`
-  - background `107`
+- Colours follow the **xterm-256color** standard, so any terminal or
+  terminal library that supports it shows the game correctly:
+  - SGR codes `0` (reset), `1` (bold), `30`–`37` and `90`–`97` (text),
+    `40`–`47` and `100`–`107` (background), `38;5;n` and `48;5;n` (any of
+    the 256 palette colours)
+  - no true colour (`38;2;r;g;b`), no other SGR codes
+- A page that embeds the web build supports all of the above. The game is
+  free to use any of these colours without telling anyone.
 
 ## Input
 
