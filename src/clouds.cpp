@@ -14,7 +14,6 @@
 #include <utility>
 #include <vector>
 
-#include "colors.h"
 #include "config.h"
 
 // Random value at a whole-number point (the same every time).
@@ -55,19 +54,21 @@ double cloudTarget(const Game& g) {
 
 double cloudSpeed(double level) { return CLOUD_DRIFT * (1 + CLOUD_DRIFT_GROWTH * std::max(0.0, level)); }
 
-// The escape code for a cloud shade. The terminal game uses the exact color
-// (true color). The web build keeps to xterm-256color (CONTRIBUTING.md,
-// Output), which has no true color: the nearest of a few dim palette
-// colors, from the game's color letters (colors.h).
+// The escape code for a cloud shade: the nearest of a few dim xterm-256color
+// palette colors (no true color, so every terminal and every page that
+// embeds the web build shows the same clouds; CONTRIBUTING.md, Output).
 static std::string shadeCode(int r, int g, int b) {
-#ifdef WEB_BUILD
-    struct Option { int r, g, b; char letter; };
+    struct Option { int r, g, b, code; };
     static const Option options[] = {
-        {118, 118, 118, 'k'},  // gray (90)
-        {135, 0, 0, 'd'},      // dark red (38;5;88)
-        {175, 95, 255, 'p'},   // violet (38;5;135)
-        {0, 175, 255, 'u'},    // blue (38;5;39)
-        {175, 135, 95, 'b'},   // brown (38;5;137)
+        {0x00, 0x00, 0x5f, 17},  // navy
+        {0x5f, 0x5f, 0x5f, 59},  // dark gray
+        {0x5f, 0x5f, 0x87, 60},  // slate blue
+        {0x5f, 0x00, 0x87, 54},  // dark violet
+        {0x5f, 0x00, 0xaf, 55},  // violet
+        {0x5f, 0x00, 0x5f, 53},  // dark purple
+        {0x87, 0x00, 0x5f, 89},  // crimson purple
+        {0x5f, 0x00, 0x00, 52},  // darkest red
+        {0x87, 0x00, 0x00, 88},  // dark red
     };
     const Option* best = &options[0];
     long bestDist = -1;
@@ -76,10 +77,7 @@ static std::string shadeCode(int r, int g, int b) {
         long dist = dr * dr + dg * dg + db * db;
         if (bestDist < 0 || dist < bestDist) best = &o, bestDist = dist;
     }
-    return colorCode(best->letter);
-#else
-    return "\x1b[38;2;" + std::to_string(r) + ";" + std::to_string(g) + ";" + std::to_string(b) + "m";
-#endif
+    return "\x1b[38;5;" + std::to_string(best->code) + "m";
 }
 
 void drawClouds(Grid& grid, double cloudLevel, double drift) {
