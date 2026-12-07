@@ -3,13 +3,12 @@
 #include <string>
 #include <vector>
 
+#include "colors.h"
 #include "config.h"
 
 // ANSI escape codes for colors.
-inline const char* const COLOR_RESET = "\x1b[0m";
 inline const char* const COLOR_DOT = "\x1b[90m";  // dim gray (background, status line)
 
-const char* colorCode(char c);  // color letter ('y', 'c', ...) -> escape code
 const char* asciiCell(char c);  // a one-character string usable as a grid cell
 std::vector<std::string> splitCells(const char* s);  // UTF-8 string -> one string per cell
 

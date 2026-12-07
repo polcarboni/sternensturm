@@ -11,31 +11,8 @@
 #include <string>
 #include <vector>
 
+#include "../../src/colors.h"  // colorCode: the game's colors
 #include "../../src/designs.h"
-
-// Color letters, same as the game: y yellow, c cyan, w white, r red, g green,
-// m magenta, o orange, d dark red, b brown, k gray, u blue, t teal, l lime,
-// s stone gray, p violet.
-inline const char* colorCode(char c) {
-    switch (c) {
-        case 'y': return "\x1b[1;93m";
-        case 'c': return "\x1b[1;96m";
-        case 'w': return "\x1b[1;97m";
-        case 'r': return "\x1b[1;91m";
-        case 'g': return "\x1b[1;92m";
-        case 'm': return "\x1b[1;95m";
-        case 'o': return "\x1b[1;38;5;208m";
-        case 'd': return "\x1b[38;5;88m";
-        case 'b': return "\x1b[38;5;137m";
-        case 'u': return "\x1b[1;38;5;39m";   // blue
-        case 't': return "\x1b[1;38;5;43m";   // teal
-        case 'l': return "\x1b[1;38;5;148m";  // lime
-        case 's': return "\x1b[38;5;250m";    // stone gray
-        case 'p': return "\x1b[1;38;5;135m";  // violet
-        default:  return "\x1b[90m";
-    }
-}
-
 
 // Designs side by side, each in its own box on an empty background, names on
 // top. With t >= 0 (animated) the damage moves and burning parts smoke, and

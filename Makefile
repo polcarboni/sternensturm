@@ -124,7 +124,8 @@ build/dev/%.o: dev/tools/%.cpp | build
 PREVIEWS := $(patsubst %.cpp,%,$(wildcard dev/previews/*/*.cpp))
 previews: $(PREVIEWS)
 
-dev/previews/%: dev/previews/%.cpp dev/previews/preview_common.h dev/previews/designs.h dev/previews/anim.h src/designs.h
+dev/previews/%: dev/previews/%.cpp dev/previews/preview_common.h dev/previews/designs.h dev/previews/anim.h src/designs.h \
+                     src/colors.h src/tick.h
 	$(CXX) $(CXXFLAGS) -o $@ $<
 
 # Everything: the game, the web build, the tools and the previews.

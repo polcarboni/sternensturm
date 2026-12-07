@@ -15,11 +15,11 @@
 #include <vector>
 
 #include "designs.h"
+#include "../../src/tick.h"  // TICK: the game's update rate
 
 namespace anim {
 
 constexpr int FW = 78, FH = 24;  // the field (needs an 80x28 terminal)
-constexpr int TICK_MS = 30;      // same update rate as the game
 constexpr double PI = 3.14159265358979;
 
 // ---------------------------------------------------------------------------
@@ -652,7 +652,7 @@ inline void runShow(const Show& s) {
         drawRows(cv, PLAYER, rowsOf(PLAYER), px, py);
 
         present(cv, top, info);
-        std::this_thread::sleep_for(std::chrono::milliseconds(TICK_MS));
+        std::this_thread::sleep_for(TICK);
     }
 }
 

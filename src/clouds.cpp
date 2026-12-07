@@ -54,6 +54,32 @@ double cloudTarget(const Game& g) {
 
 double cloudSpeed(double level) { return CLOUD_DRIFT * (1 + CLOUD_DRIFT_GROWTH * std::max(0.0, level)); }
 
+// The escape code for a cloud shade: the nearest of a few dim xterm-256color
+// palette colors (no true color, so every terminal and every page that
+// embeds the web build shows the same clouds; CONTRIBUTING.md, Output).
+static std::string shadeCode(int r, int g, int b) {
+    struct Option { int r, g, b, code; };
+    static const Option options[] = {
+        {0x00, 0x00, 0x5f, 17},  // navy
+        {0x5f, 0x5f, 0x5f, 59},  // dark gray
+        {0x5f, 0x5f, 0x87, 60},  // slate blue
+        {0x5f, 0x00, 0x87, 54},  // dark violet
+        {0x5f, 0x00, 0xaf, 55},  // violet
+        {0x5f, 0x00, 0x5f, 53},  // dark purple
+        {0x87, 0x00, 0x5f, 89},  // crimson purple
+        {0x5f, 0x00, 0x00, 52},  // darkest red
+        {0x87, 0x00, 0x00, 88},  // dark red
+    };
+    const Option* best = &options[0];
+    long bestDist = -1;
+    for (const Option& o : options) {
+        long dr = r - o.r, dg = g - o.g, db = b - o.b;
+        long dist = dr * dr + dg * dg + db * db;
+        if (bestDist < 0 || dist < bestDist) best = &o, bestDist = dist;
+    }
+    return "\x1b[38;5;" + std::to_string(best->code) + "m";
+}
+
 void drawClouds(Grid& grid, double cloudLevel, double drift) {
     // The look between the two stages cloudLevel is between.
     int last = static_cast<int>(std::size(CLOUD_STAGES)) - 1;
@@ -71,9 +97,8 @@ void drawClouds(Grid& grid, double cloudLevel, double drift) {
     static std::array<std::string, SHADES + 1> shade;
     for (int k = 1; k <= SHADES; ++k) {
         double s = 0.8 + 0.6 * k / SHADES;
-        shade[k] = "\x1b[38;2;" + std::to_string(static_cast<int>(mix(a.r, b.r) * s)) + ";" +
-                   std::to_string(static_cast<int>(mix(a.g, b.g) * s)) + ";" +
-                   std::to_string(static_cast<int>(mix(a.b, b.b) * s)) + "m";
+        shade[k] = shadeCode(static_cast<int>(mix(a.r, b.r) * s), static_cast<int>(mix(a.g, b.g) * s),
+                             static_cast<int>(mix(a.b, b.b) * s));
     }
 
     // Each dot belongs to a spot in the cloud (moving down with it a row at
