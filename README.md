@@ -193,6 +193,7 @@ IndexedDB (some private windows) they last until the page is closed.
 | `make` | the game, `./game` |
 | `make web` | the web version for a terminal, `./web/game` |
 | `make wasm` / `make wasm-docker` | the WebAssembly build, `web/sternensturm.*` |
+| `./dev/web-preview.sh` | build the WebAssembly version and play it in the browser, http://127.0.0.1:8000/ |
 | `make bosstest` | pick any boss and fight it (no scores), `./dev/bosstest` |
 | `make skyshow` | the game plays itself through all 12 stages, `./dev/skyshow` |
 | `make tools` | both of the above |

@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<!--
+  Minimal player for the WebAssembly build, for local testing only
+  (dev/web-preview.sh serves it). The page's side of the interface in
+  CONTRIBUTING.md: output to Module.stdout + Module.sternFrame(), input
+  through Module.sternTakeInput(cap) as kitty keyboard sequences, ESC[O when
+  the page loses focus. The screen is drawn like a plain terminal.
+-->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>sternensturm (local)</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #000; }
+  body { display: flex; align-items: center; justify-content: center; }
+  #screen { margin: 0; color: #e5e5e5; outline: none; white-space: pre;
+            font-family: ui-monospace, "DejaVu Sans Mono", monospace; line-height: 1.2; }
+</style>
+</head>
+<body>
+<pre id="screen" tabindex="0">loading…</pre>
+<script type="module">
+import createModule from './sternensturm.js';
+
+const COLS = 100, ROWS = 31, LINE = 1.2;
+const screen = document.getElementById('screen');
+
+// Font size: the whole 100 x 31 field fits the window.
+function fit() {
+  const probe = document.createElement('span');
+  probe.textContent = 'M'.repeat(COLS);
+  probe.style.fontSize = '100px';
+  screen.append(probe);
+  const w = probe.getBoundingClientRect().width;
+  probe.remove();
+  const size = Math.min(window.innerWidth * 0.98 / w * 100, window.innerHeight * 0.98 / (ROWS * LINE));
+  screen.style.fontSize = `${Math.floor(size * 100) / 100}px`;
+}
+fit();
+addEventListener('resize', fit);
+
+// ---- Colours: a standard terminal palette ----
+const BASIC = ['#000000', '#cd0000', '#00cd00', '#cdcd00', '#0000ee', '#cd00cd', '#00cdcd', '#e5e5e5'];
+const BRIGHT = ['#7f7f7f', '#ff0000', '#00ff00', '#ffff00', '#5c5cff', '#ff00ff', '#00ffff', '#ffffff'];
+function color256(n) {
+  if (n < 8) return BASIC[n];
+  if (n < 16) return BRIGHT[n - 8];
+  if (n < 232) {
+    n -= 16;
+    const v = c => (c === 0 ? 0 : 55 + c * 40);
+    return `rgb(${v(Math.floor(n / 36))},${v(Math.floor(n / 6) % 6)},${v(n % 6)})`;
+  }
+  const g = 8 + (n - 232) * 10;
+  return `rgb(${g},${g},${g})`;
+}
+function sgr(params, st) {
+  const p = params === '' ? [0] : params.split(';').map(Number);
+  for (let i = 0; i < p.length; i++) {
+    const c = p[i];
+    if (c === 0) { st.fg = null; st.bg = null; st.bold = false; }
+    else if (c === 1) st.bold = true;
+    else if (c >= 30 && c <= 37) st.fg = BASIC[c - 30];
+    else if (c >= 90 && c <= 97) st.fg = BRIGHT[c - 90];
+    else if (c >= 40 && c <= 47) st.bg = BASIC[c - 40];
+    else if (c >= 100 && c <= 107) st.bg = BRIGHT[c - 100];
+    else if (c === 38 && p[i + 1] === 5) { st.fg = color256(p[i + 2]); i += 2; }
+    else if (c === 38 && p[i + 1] === 2) { st.fg = `rgb(${p[i + 2]},${p[i + 3]},${p[i + 4]})`; i += 4; }
+  }
+}
+
+// One ANSI frame -> HTML. Colours are drawn; other escape codes are skipped.
+const escHtml = s => s.replace(/&/g, '&amp;').replace(/</g, '&lt;');
+function render(text) {
+  const st = { fg: null, bg: null, bold: false };
+  let html = '', run = '', open = false;
+  const flush = () => { html += escHtml(run); run = ''; };
+  const restyle = () => {
+    flush();
+    if (open) html += '</span>';
+    const css = (st.fg ? `color:${st.fg};` : '') + (st.bg ? `background:${st.bg};` : '') +
+                (st.bold ? 'font-weight:bold;' : '');
+    open = css !== '';
+    if (open) html += `<span style="${css}">`;
+  };
+  const re = /\x1b\[([?0-9;:]*)([A-Za-z])/y;
+  for (let i = 0; i < text.length;) {
+    if (text[i] === '\x1b') {
+      re.lastIndex = i;
+      const m = re.exec(text);
+      if (m) { if (m[2] === 'm') { sgr(m[1], st); restyle(); } i = re.lastIndex; continue; }
+    }
+    if (text[i] !== '\r') run += text[i];
+    i++;
+  }
+  flush();
+  if (open) html += '</span>';
+  return html;
+}
+
+// ---- Output ----
+let bytes = [];
+const decoder = new TextDecoder();
+function sternFrame() {
+  if (!bytes.length) return;
+  const text = decoder.decode(new Uint8Array(bytes));
+  bytes = [];
+  const home = text.lastIndexOf('\x1b[H');
+  screen.innerHTML = render(home >= 0 ? text.slice(home) : text);
+}
+
+// ---- Input: kitty keyboard protocol, modifiers always 1 ----
+let input = '';
+function onKey(e, ev) {
+  if (e.ctrlKey || e.altKey || e.metaKey) return;
+  let seq = null;
+  if (e.key === 'ArrowUp') seq = `\x1b[1;1:${ev}A`;
+  else if (e.key === 'ArrowDown') seq = `\x1b[1;1:${ev}B`;
+  else {
+    const named = { Enter: 13, Escape: 27, Backspace: 127, ' ': 32 }[e.key];
+    const k = e.key.length === 1 ? e.key.toLowerCase() : '';
+    const code = named ?? (/[a-z0-9]/.test(k) ? k.charCodeAt(0) : null);
+    if (code != null) seq = `\x1b[${code};1:${ev}u`;
+  }
+  if (seq) { input += seq; e.preventDefault(); }
+}
+screen.addEventListener('keydown', e => onKey(e, e.repeat ? 2 : 1));
+screen.addEventListener('keyup', e => onKey(e, 3));
+screen.addEventListener('blur', () => { input += '\x1b[O'; });
+
+createModule({
+  stdout(b) { if (b !== null) bytes.push(b); },
+  stderr(b) { if (b !== null) console.warn(String.fromCharCode(b)); },
+  sternFrame,
+  sternTakeInput(cap) { const s = input.slice(0, cap); input = input.slice(cap); return s; },
+}).then(() => screen.focus());
+</script>
+</body>
+</html>
