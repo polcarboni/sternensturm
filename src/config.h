@@ -6,6 +6,7 @@
 
 #include "designs.h"
 #include "entities.h"
+#include "tick.h"
 
 // Fixed size of the play field, independent of the terminal window.
 // Two builds: the normal one (make) and the web one (make web, which
@@ -33,7 +34,7 @@ constexpr ShotMode SHOT_MODE = ShotMode::Normal;
 // Timing.
 using Clock = std::chrono::steady_clock;
 using ms = std::chrono::milliseconds;
-constexpr auto TICK = ms(25);            // one game update; bullets move 1 cell per update (was 30)
+// TICK, one game update, is in tick.h.
 constexpr auto SHOT_COOLDOWN = ms(133);    // min time between shots (Auto mode / autofire); scaled with TICK
 constexpr auto NORMAL_COOLDOWN = ms(375);  // min time between shots (Normal mode); scaled with TICK
 // Movement speed: the ship moves once every this many updates (higher = slower).
