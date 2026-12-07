@@ -188,6 +188,39 @@ IndexedDB (some private windows) they last until the page is closed.
   types { application/wasm wasm; }
   ```
 
+### Embedding the web build
+
+To put the game on another page, the page does the part a terminal does.
+`dev/web-preview/index.html` is a complete example (about 150 lines) to
+start from; `./dev/web-preview.sh` serves it with the current build.
+
+1. **Files.** Put `sternensturm.js` and `sternensturm.wasm` side by side
+   (the loader finds the `.wasm` next to itself) and serve the `.wasm` as
+   `application/wasm`.
+2. **Start it.** `import createModule from './sternensturm.js'`, then call
+   `createModule({...})` with the four functions above.
+3. **Output.** Collect the bytes from `stdout`; on `sternFrame()`, take the
+   text from the last `ESC [ H` and draw it in a `<pre>` (100 × 31
+   characters, lines end in CR LF: drop the CR).
+4. **Colours.** The game uses standard xterm-256color (CONTRIBUTING.md), and
+   the page must show all of it. Two ways:
+   - **A terminal library**, such as xterm.js: write the bytes to it. It
+     understands every code; nothing else to do.
+   - **Your own reader**: turn the codes between `ESC [` and `m` into styles.
+     Handle `0` (reset), `1` (bold), `30`–`37`, `90`–`97`, `40`–`47`,
+     `100`–`107`, `38;5;n` and `48;5;n` (n = 0–255). For any other form,
+     skip its numbers: `38;2;r;g;b` and `48;2;r;g;b` take three more. Never
+     read leftover numbers as codes of their own; that turns them into
+     random colours. The example sets inline styles. If the page's
+     Content-Security-Policy forbids inline styles, use classes instead:
+     `python3 dev/xterm-colors.py '<screen selector>' > colors.css` writes
+     one class per colour (`f91`, `b107`, `f5-53`, `b5-53`, `bold`, ...).
+5. **Input.** On keydown / keyup of the focused screen, queue the kitty
+   sequences listed above (event 2 for `repeat` keydowns) and hand them
+   over in `sternTakeInput(cap)`, at most `cap` characters at a time. On
+   `blur`, queue `ESC [ O`: the game lets go of all keys and pauses.
+6. **Size.** Pick the font size so 100 × 31 characters fit the space.
+
 ## Development
 
 | Command | What it does |
@@ -196,6 +229,7 @@ IndexedDB (some private windows) they last until the page is closed.
 | `make web` | the web version for a terminal, `./web/game` |
 | `make wasm` / `make wasm-docker` | the WebAssembly build, `web/sternensturm.*` |
 | `./dev/web-preview.sh` | build the WebAssembly version and play it in the browser, http://127.0.0.1:8000/ |
+| `python3 dev/xterm-colors.py` | CSS classes for all xterm-256color colours, for pages that embed the game |
 | `make bosstest` | pick any boss and fight it (no scores), `./dev/bosstest` |
 | `make skyshow` | the game plays itself through all 12 stages, `./dev/skyshow` |
 | `make tools` | both of the above |

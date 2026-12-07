@@ -65,6 +65,8 @@ function sgr(params, st) {
     else if (c >= 100 && c <= 107) st.bg = BRIGHT[c - 100];
     else if (c === 38 && p[i + 1] === 5) { st.fg = color256(p[i + 2]); i += 2; }
     else if (c === 38 && p[i + 1] === 2) { st.fg = `rgb(${p[i + 2]},${p[i + 3]},${p[i + 4]})`; i += 4; }
+    else if (c === 48 && p[i + 1] === 5) { st.bg = color256(p[i + 2]); i += 2; }
+    else if (c === 48 && p[i + 1] === 2) { st.bg = `rgb(${p[i + 2]},${p[i + 3]},${p[i + 4]})`; i += 4; }
   }
 }
 
